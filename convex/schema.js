@@ -49,18 +49,28 @@ export default defineSchema({
     // Timestamps
     createdAt: v.number(),
     updatedAt: v.number(), // Last edit time
-  }) .index("by_user", ["userId"]) // Get user's projects
+  })
+    .index("by_user", ["userId"]) // Get user's projects
     .index("by_user_updated", ["userId", "updatedAt"]) // Recent projects
     .index("by_folder", ["folderId"]), // Projects in folder
 
-    // Simple folder organization
+  // Simple folder organization
   folders: defineTable({
     name: v.string(), // Folder name
     userId: v.id("users"), // Owner
     createdAt: v.number(),
   }).index("by_user", ["userId"]), // User's folders
-});
 
+  // Contact form submissions
+  contacts: defineTable({
+    name: v.string(), // User's name
+    email: v.string(), // User's email
+    message: v.string(), // Message content
+    createdAt: v.number(), // Timestamp
+  })
+    .index("by_email", ["email"]) // optional: find all messages by email
+    .searchIndex("search_message", { searchField: "message" }), // optional full-text search
+});
 
 /* 
 PLAN LIMITS EXAMPLE:

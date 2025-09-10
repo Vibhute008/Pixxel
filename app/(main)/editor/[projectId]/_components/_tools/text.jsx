@@ -18,16 +18,42 @@ import {
 import { useCanvas } from "@/context/context";
 import { IText } from "fabric";
 
-const FONT_FAMILIES = [
+// System & common fonts
+const SYSTEM_FONTS = [
   "Arial",
-  "Arial Black",
   "Helvetica",
-  "Times New Roman",
-  "Courier New",
-  "Georgia",
   "Verdana",
+  "Tahoma",
+  "Trebuchet MS",
+  "Gill Sans",
+  "Segoe UI",
+  "Times New Roman",
+  "Georgia",
+  "Garamond",
+  "Palatino Linotype",
+  "Book Antiqua",
+  "Courier New",
+  "Lucida Console",
+  "Monaco",
+  "Consolas",
   "Comic Sans MS",
   "Impact",
+  "Arial Black",
+  "Copperplate",
+  "Papyrus",
+  "San Francisco",
+  "Geneva",
+  "Calibri",
+  "Cambria",
+  "Candara",
+  "Corbel",
+  "Franklin Gothic Medium",
+  "Century Gothic",
+  "Lucida Sans",
+  "Optima",
+  "Rockwell",
+  "Futura",
+  "Baskerville",
 ];
 
 const FONT_SIZES = { min: 8, max: 120, default: 20 };
@@ -39,7 +65,46 @@ export function TextControls() {
   const [fontSize, setFontSize] = useState(FONT_SIZES.default);
   const [textColor, setTextColor] = useState("#000000");
   const [textAlign, setTextAlign] = useState("left");
+  const [allFonts, setAllFonts] = useState(SYSTEM_FONTS);
   const [_, setChanged] = useState(0);
+
+  // ✅ Load Google Fonts dynamically (client-only; avoids SSR "window is not defined")
+  useEffect(() => {
+    const googleFonts = [
+      "Roboto",
+      "Poppins",
+      "Lato",
+      "Montserrat",
+      "Open Sans",
+      "Nunito",
+      "Raleway",
+      "Oswald",
+      "Merriweather",
+      "Playfair Display",
+    ];
+
+    let cancelled = false;
+
+    (async () => {
+      try {
+        const WebFont = (await import("webfontloader")).default;
+        WebFont.load({
+          google: { families: googleFonts },
+          active: () => {
+            if (!cancelled) {
+              setAllFonts((prev) => [...new Set([...prev, ...googleFonts])]);
+            }
+          },
+        });
+      } catch {
+        // noop: if webfontloader fails, just keep system fonts
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Check if selected object is text
   const updateSelectedText = () => {
@@ -81,9 +146,12 @@ export function TextControls() {
   const addText = () => {
     if (!canvasEditor) return;
 
+    const width = canvasEditor.getWidth?.() ?? canvasEditor.width ?? 0;
+    const height = canvasEditor.getHeight?.() ?? canvasEditor.height ?? 0;
+
     const text = new IText("Edit this text", {
-      left: canvasEditor.width / 2,
-      top: canvasEditor.height / 2,
+      left: width / 2,
+      top: height / 2,
       originX: "center",
       originY: "center",
       fontFamily,
@@ -99,21 +167,22 @@ export function TextControls() {
     canvasEditor.requestRenderAll();
 
     setTimeout(() => {
-      text.enterEditing();
-      text.selectAll();
+      if (text.enterEditing) {
+        text.enterEditing();
+        text.selectAll();
+      }
     }, 100);
   };
 
   // Delete selected text
   const deleteSelectedText = () => {
     if (!canvasEditor || !selectedText) return;
-
     canvasEditor.remove(selectedText);
     canvasEditor.requestRenderAll();
     setSelectedText(null);
   };
 
-  // Apply font family to selected text
+  // Apply font family
   const applyFontFamily = (family) => {
     if (!selectedText) return;
     setFontFamily(family);
@@ -121,7 +190,7 @@ export function TextControls() {
     canvasEditor.requestRenderAll();
   };
 
-  // Apply font size to selected text
+  // Apply font size
   const applyFontSize = (size) => {
     if (!selectedText) return;
     const newSize = Array.isArray(size) ? size[0] : size;
@@ -130,7 +199,7 @@ export function TextControls() {
     canvasEditor.requestRenderAll();
   };
 
-  // Apply text alignment to selected text
+  // Apply alignment
   const applyTextAlign = (alignment) => {
     if (!selectedText) return;
     setTextAlign(alignment);
@@ -138,7 +207,7 @@ export function TextControls() {
     canvasEditor.requestRenderAll();
   };
 
-  // Apply text color to selected text
+  // Apply color
   const applyTextColor = (color) => {
     if (!selectedText) return;
     setTextColor(color);
@@ -146,33 +215,30 @@ export function TextControls() {
     canvasEditor.requestRenderAll();
   };
 
-  // Toggle text formatting
+  // Toggle formatting
   const toggleFormat = (format) => {
     if (!selectedText) return;
-
     switch (format) {
-      case "bold": {
-        const current = selectedText.fontWeight || "normal";
-        selectedText.set("fontWeight", current === "bold" ? "normal" : "bold");
-        break;
-      }
-      case "italic": {
-        const current = selectedText.fontStyle || "normal";
+      case "bold":
         selectedText.set(
-          "fontStyle",
-          current === "italic" ? "normal" : "italic"
+          "fontWeight",
+          selectedText.fontWeight === "bold" ? "normal" : "bold"
         );
         break;
-      }
-      case "underline": {
-        const current = selectedText.underline || false;
-        selectedText.set("underline", !current);
+      case "italic":
+        selectedText.set(
+          "fontStyle",
+          selectedText.fontStyle === "italic" ? "normal" : "italic"
+        );
         break;
-      }
+      case "underline":
+        selectedText.set("underline", !selectedText.underline);
+        break;
+      default:
+        break;
     }
-
     canvasEditor.requestRenderAll();
-    setChanged((c) => c + 1); // 👈 force rerender to update buttons
+    setChanged((c) => c + 1);
   };
 
   if (!canvasEditor) {
@@ -185,7 +251,7 @@ export function TextControls() {
 
   return (
     <div className="space-y-6">
-      {/* Add Text Button */}
+      {/* Add Text */}
       <div className="space-y-4">
         <div>
           <h3 className="text-sm font-medium text-white mb-2">Add Text</h3>
@@ -199,7 +265,7 @@ export function TextControls() {
         </Button>
       </div>
 
-      {/* Text Editing Controls - Show only when text is selected */}
+      {/* Editing Controls */}
       {selectedText && (
         <div className="border-t border-white/10 pt-6">
           <h3 className="text-sm font-medium text-white mb-4">
@@ -214,15 +280,15 @@ export function TextControls() {
               onChange={(e) => applyFontFamily(e.target.value)}
               className="w-full px-3 py-2 bg-slate-700 border border-white/20 rounded text-white text-sm"
             >
-              {FONT_FAMILIES.map((font) => (
-                <option key={font} value={font}>
+              {allFonts.map((font) => (
+                <option key={font} value={font} style={{ fontFamily: font }}>
                   {font}
                 </option>
               ))}
             </select>
           </div>
 
-          {/* Font Size Slider */}
+          {/* Font Size */}
           <div className="space-y-2 mb-4">
             <div className="flex justify-between items-center">
               <label className="text-xs text-white/70">Font Size</label>
@@ -238,7 +304,7 @@ export function TextControls() {
             />
           </div>
 
-          {/* Text Alignment */}
+          {/* Alignment */}
           <div className="space-y-2 mb-4">
             <label className="text-xs text-white/70">Text Alignment</label>
             <div className="grid grid-cols-4 gap-1">
@@ -261,7 +327,7 @@ export function TextControls() {
             </div>
           </div>
 
-          {/* Text Color */}
+          {/* Color */}
           <div className="space-y-2 mb-4">
             <label className="text-xs text-white/70">Text Color</label>
             <div className="flex gap-2">
@@ -280,7 +346,7 @@ export function TextControls() {
             </div>
           </div>
 
-          {/* Text Formatting */}
+          {/* Formatting */}
           <div className="space-y-2 mb-4">
             <label className="text-xs text-white/70">Formatting</label>
             <div className="flex gap-2">
@@ -315,7 +381,7 @@ export function TextControls() {
             </div>
           </div>
 
-          {/* Delete Text */}
+          {/* Delete */}
           <Button
             onClick={deleteSelectedText}
             variant="outline"

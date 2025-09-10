@@ -19,6 +19,7 @@ import {
   Download,
   FileImage,
   Lock,
+  Shapes,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
